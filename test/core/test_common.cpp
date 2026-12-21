@@ -107,6 +107,36 @@ bool testSpline() {
   SOPHUS_TEST_APPROX(passed, Dt2_parent_T_spline, Dt2_parent_T_spline2,
                      kSmallEpsSqrt, "Dt2_parent_T_spline");
 
+  for (double start_time : {-10.0, 0.0, 10.0, 1000000.0}) {
+    for (double time_step : {0.125, 0.5, 2.0}) {
+      BasisSpline<SE3d> reference(control_poses, 0.0, time_step);
+      BasisSpline<SE3d> shifted(control_poses, start_time, time_step);
+      for (int sample = 0; sample <= 2 * reference.getNumSegments(); ++sample) {
+        double const reference_time = 0.5 * sample * time_step;
+        double const shifted_time = start_time + reference_time;
+        IndexAndU const expected = reference.index_and_u(reference_time);
+        IndexAndU const actual = shifted.index_and_u(shifted_time);
+        SOPHUS_TEST_EQUAL(passed, actual.i, expected.i,
+                          "start_time={}, time={}", start_time, shifted_time);
+        SOPHUS_TEST_APPROX(passed, actual.u, expected.u,
+                           Constants<double>::epsilon(), "spline coordinate");
+        if (actual.i < 0 || actual.i >= shifted.getNumSegments()) {
+          continue;
+        }
+        SOPHUS_TEST_APPROX(passed,
+                           shifted.parent_T_spline(shifted_time).matrix(),
+                           reference.parent_T_spline(reference_time).matrix(),
+                           Constants<double>::epsilon(), "pose");
+        SOPHUS_TEST_APPROX(passed, shifted.Dt_parent_T_spline(shifted_time),
+                           reference.Dt_parent_T_spline(reference_time),
+                           Constants<double>::epsilon(), "velocity");
+        SOPHUS_TEST_APPROX(passed, shifted.Dt2_parent_T_spline(shifted_time),
+                           reference.Dt2_parent_T_spline(reference_time),
+                           Constants<double>::epsilon(), "acceleration");
+      }
+    }
+  }
+
   return passed;
 }
 

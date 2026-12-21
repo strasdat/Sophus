@@ -454,7 +454,7 @@ class BasisSpline {
     }
 
     // u ~=~ 0.0
-    if (t < 0.5 * this->tmax()) {
+    if (s < 0.5 * this->getNumSegments()) {
       // First half of spline, keep as is (i, 0.0).
       return index_and_u;
     }
